@@ -42,7 +42,7 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/stat.h>
-#include <sys/signal.h>
+#include <signal.h>
 #include <fcntl.h>
 #include <termios.h>
 #include <stdlib.h>
@@ -611,7 +611,7 @@ static int npi_opentty(const char *devpath)
   npi_installsig();
 
   /* make the file descriptor asynchronous */
-  fcntl(npi_fd, F_SETFL, FASYNC | FNDELAY);
+  fcntl(npi_fd, F_SETFL, FASYNC);
 
   /* save current port settings */
   tcgetattr(npi_fd, &npi_oldtio);
