@@ -39,6 +39,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <fcntl.h>
+#include <sys/ioctl.h>
 
 #include "rti_lnx.h"
 
@@ -53,6 +55,9 @@ uint8 destIdx;
 
 // Character read from console
 uint8 ch;
+const char *inputDev = "/dev/user-rc-input-dev0";
+static int inputDevFd = 0;
+static int paired = 0;
 
 static void ConfigParam( void );
 void appClearPairingTable( void );
@@ -63,18 +68,16 @@ int main(int argc, char **argv)
 
 	uint8 value[1];
 
-
-	if (argc > 1)
+	inputDevFd = open(inputDev, O_RDWR);
+	if(inputDevFd<0)
 	{
-		if (!RTIS_Init(argv[1]))
-		{
-			fprintf(stderr, "Failed to start RTI library module\n");
-			exit(-1);
-		}
+		fprintf(stderr, "Could not open file %s\n",inputDev);
+		exit(-1);
 	}
-	else
+
+	if (!RTIS_Init(argv[1]))
 	{
-		printf("\n-------------------- Please input IP Address and port-------------------\n");
+		fprintf(stderr, "Failed to start RTI library module\n");
 		exit(-1);
 	}
 
@@ -101,19 +104,15 @@ int main(int argc, char **argv)
 	printf("- ...Waiting for RTI_InitCnf...\n");
 
 	// Accept CERC commands until 'q' is pressed
-	while ( (ch=getchar() ) != 'q')
+	while (1)
 	{
-		if (ch == 'p')
+		if (!paired)
 		{
 			// Allow pairing
 			printf("Calling RTI_AllowPairReq\n");
 			RTI_AllowPairReq();
 		}
-		else if (ch == 'c')
-		{
-			// Clear pairing table
-			appClearPairingTable();
-		}
+		sleep(30);
 	}
 
 	RTIS_Close();
@@ -161,7 +160,7 @@ void appClearPairingTable()
 				(uint8 *) pEntry);
 		}
 	}
-
+	paired = 0; 
 	printf("*************************************\n");
 	printf("* Pairing Table Is Empty\n");
 	printf("*************************************\n");
@@ -193,8 +192,8 @@ void RTI_InitCnf(rStatus_t status)
 		RTI_WriteItem(RTI_CP_ITEM_STARTUP_CTRL, 1, &startupFlg );
 		printf("-------------------- END Init Req-------------------\n");
 		printf("\n- SUCCESS: RTI_InitCnf called with status %u\n", (unsigned) status);
-		printf("\nPress key 'p' then <enter> to allow pairing\n");
-		printf("Press key 'c' then <enter> to clear pairing table\n");
+		//printf("\nPress key 'p' then <enter> to allow pairing\n");
+		//printf("Press key 'c' then <enter> to clear pairing table\n");
 	}
 	else
 	{
@@ -243,8 +242,10 @@ void RTI_AllowPairCnf( rStatus_t status, uint8 dstIndex, uint8 devType )
 	destIdx = dstIndex;
 
 	printf("RTI_AllowpairCnf called with status 0x%.2X\n", (unsigned) status);
-	if (0 == status)
-		printf("Paired!! Waiting for data from RC, press the <q> key followd by <enter> at any time to quit\n");
+	if (0 == status) {
+		paired = 1;
+		printf("Paired!! Waiting for data from RC\n");
+	}
 
 }
 
@@ -335,6 +336,13 @@ void RTI_ReceiveDataInd( uint8 srcIndex, uint8 profileId, uint16 vendorId, uint8
 	printf("\n");
 
 	printf("*************************************************\n");
+	if (len && profileId==RTI_PROFILE_ZRC && (rxFlags & RTI_RX_FLAGS_VENDOR_SPECIFIC) == 0)
+	{
+		printf("ZRC profile data is received\n");
+		write(inputDevFd, pData, len);
+	}
+	if (pData[i-1] == 107)
+		appClearPairingTable();
 }
 
 /**************************************************************************************************

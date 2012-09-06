@@ -110,6 +110,7 @@ extern "C"
 
 PACK_1 typedef struct ATTR_PACKED
 {
+	uint8 present; 
 	char value[128];
 	char direction[128];
 	uint8 active_high_low;

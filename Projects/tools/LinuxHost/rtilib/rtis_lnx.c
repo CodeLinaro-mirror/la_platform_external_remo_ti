@@ -106,7 +106,9 @@ const char* sectionNamesArray[3][2]=
 
 const pNPI_OpenDeviceFn NPI_OpenDeviceFnArr[] =
 {
+#if (defined HAL_UART) && (HAL_UART == TRUE)
 		NPI_UART_OpenDevice,
+#endif
 #if (defined HAL_SPI) && (HAL_SPI == TRUE)
 		NPI_SPI_OpenDevice,
 #endif
@@ -116,7 +118,9 @@ const pNPI_OpenDeviceFn NPI_OpenDeviceFnArr[] =
 };
 const pNPI_CloseDeviceFn NPI_CloseDeviceFnArr[] =
 {
+#if (defined HAL_UART) && (HAL_UART == TRUE)
 		NPI_UART_CloseDevice,
+#endif
 #if (defined HAL_SPI) && (HAL_SPI == TRUE)
 		NPI_SPI_CloseDevice,
 #endif
@@ -126,7 +130,9 @@ const pNPI_CloseDeviceFn NPI_CloseDeviceFnArr[] =
 };
 const pNPI_SendAsynchDataFn NPI_SendAsynchDataFnArr[] =
 {
+#if (defined HAL_UART) && (HAL_UART == TRUE)
 		NPI_UART_SendAsynchData,
+#endif
 #if (defined HAL_SPI) && (HAL_SPI == TRUE)
 		NPI_SPI_SendAsynchData,
 #endif
@@ -136,7 +142,9 @@ const pNPI_SendAsynchDataFn NPI_SendAsynchDataFnArr[] =
 };
 const pNPI_SendSynchDataFn NPI_SendSynchDataFnArr[] =
 {
+#if (defined HAL_UART) && (HAL_UART == TRUE)
 		NPI_UART_SendSynchData,
+#endif
 #if (defined HAL_SPI) && (HAL_SPI == TRUE)
 		NPI_SPI_SendSynchData,
 #endif
@@ -147,7 +155,9 @@ const pNPI_SendSynchDataFn NPI_SendSynchDataFnArr[] =
 
 const pNPI_ResetSlaveFn NPI_ResetSlaveFnArr[] =
 {
+#if (defined HAL_UART) && (HAL_UART == TRUE)
 		NULL,
+#endif
 #if (defined HAL_SPI) && (HAL_SPI == TRUE)
 		NPI_SPI_ResetSlave,
 #endif
@@ -158,7 +168,9 @@ const pNPI_ResetSlaveFn NPI_ResetSlaveFnArr[] =
 
 const pNPI_SynchSlaveFn NPI_SynchSlaveFnArr[] =
 {
+#if (defined HAL_UART) && (HAL_UART == TRUE)
 		NULL,
+#endif
 #if (defined HAL_SPI) && (HAL_SPI == TRUE)
 		NPI_SPI_SynchSlave,
 #endif
@@ -341,7 +353,7 @@ int RTIS_Init(const char *devpath)
 	}
 
 	// Open file for parsing
-	const char* configFilePath = "./RemoTI_RNP.cfg";
+	const char* configFilePath = "/system/etc/RemoTI_RNP.cfg";
 	serialCfgFd = fopen(configFilePath, "r");
 	if (serialCfgFd == NULL)
 	{
@@ -416,37 +428,49 @@ int RTIS_Init(const char *devpath)
 			// Get SRDY, MRDY or RESET Level Shifter
 			debug_printf("gpioCfg[gpioIdx]->levelshifter \t\t\t@ 0x%.8X\n", (unsigned int)&(gpioCfg[gpioIdx]->levelshifter));
 
-			// Get SRDY, MRDY or RESET Level Shifter value
-			strBuf = pStrBufRoot;
-			strBuf = SerialConfigParser(serialCfgFd, sectionNamesArray[gpioIdx][1], "value", strBuf);
-			// Copy from buffer to variable
-			memcpy(gpioCfg[gpioIdx]->levelshifter.value, strBuf, strlen(strBuf));
-			debug_printf("gpioCfg[%i]->levelshifter.value = '%s'\n",
-					gpioIdx,
-					gpioCfg[gpioIdx]->levelshifter.value);
 
-			// Get SRDY, MRDY or RESET Level Shifter direction
+			// Get SRDY, MRDY or RESET Level Shifter present
 			strBuf = pStrBufRoot;
-			strBuf = SerialConfigParser(serialCfgFd, sectionNamesArray[gpioIdx][1], "direction", strBuf);
-			// Copy from buffer to variable
-			memcpy(gpioCfg[gpioIdx]->levelshifter.direction, strBuf, strlen(strBuf));
-			debug_printf("gpioCfg[%i]->levelshifter.direction = '%s'\n",
-					gpioIdx,
-					gpioCfg[gpioIdx]->levelshifter.direction);
+			strBuf = SerialConfigParser(serialCfgFd, sectionNamesArray[gpioIdx][1], "present", strBuf);
 
-			// Get SRDY, MRDY or RESET Level Shifter Active High/Low
-			strBuf = pStrBufRoot;
-			strBuf = SerialConfigParser(serialCfgFd, sectionNamesArray[gpioIdx][1], "active_high_low", strBuf);
 			// Copy from buffer to variable
 			gpioCfg[gpioIdx]->levelshifter.active_high_low = strBuf[0] - '0';
-			debug_printf("gpioCfg[%i]->levelshifter.active_high_low = %d\n",
+			debug_printf("gpioCfg[%i]->levelshifter.present = %d\n",
 					gpioIdx,
-					gpioCfg[gpioIdx]->levelshifter.active_high_low);
+					gpioCfg[gpioIdx]->levelshifter.present);
+
+			if (gpioCfg[gpioIdx]->levelshifter.present) {
+				// Get SRDY, MRDY or RESET Level Shifter value
+				strBuf = pStrBufRoot;
+				strBuf = SerialConfigParser(serialCfgFd, sectionNamesArray[gpioIdx][1], "value", strBuf);
+				// Copy from buffer to variable
+				memcpy(gpioCfg[gpioIdx]->levelshifter.value, strBuf, strlen(strBuf));
+				debug_printf("gpioCfg[%i]->levelshifter.value = '%s'\n",
+						gpioIdx,
+						gpioCfg[gpioIdx]->levelshifter.value);
+
+				// Get SRDY, MRDY or RESET Level Shifter direction
+				strBuf = pStrBufRoot;
+				strBuf = SerialConfigParser(serialCfgFd, sectionNamesArray[gpioIdx][1], "direction", strBuf);
+				// Copy from buffer to variable
+				memcpy(gpioCfg[gpioIdx]->levelshifter.direction, strBuf, strlen(strBuf));
+				debug_printf("gpioCfg[%i]->levelshifter.direction = '%s'\n",
+						gpioIdx,
+						gpioCfg[gpioIdx]->levelshifter.direction);
+
+				// Get SRDY, MRDY or RESET Level Shifter Active High/Low
+				strBuf = pStrBufRoot;
+				strBuf = SerialConfigParser(serialCfgFd, sectionNamesArray[gpioIdx][1], "active_high_low", strBuf);
+				// Copy from buffer to variable
+				gpioCfg[gpioIdx]->levelshifter.active_high_low = strBuf[0] - '0';
+				debug_printf("gpioCfg[%i]->levelshifter.active_high_low = %d\n",
+						gpioIdx,
+						gpioCfg[gpioIdx]->levelshifter.active_high_low);
+			}
 		}
 	}
 
 	//#if (defined HAL_UART) && (HAL_UART == TRUE)
-
 	if (devIdx == 0)
 	{
 		res = (NPI_OpenDeviceFnArr[devIdx])(devPath, NULL);
@@ -470,7 +494,6 @@ int RTIS_Init(const char *devpath)
 	{
 		npiI2cCfg_t i2cCfg;
 		i2cCfg.gpioCfg = gpioCfg;
-
 		// Open the Device and perform a reset
 		res = (NPI_OpenDeviceFnArr[devIdx])(devPath, (npiI2cCfg_t *)&i2cCfg);
 	}

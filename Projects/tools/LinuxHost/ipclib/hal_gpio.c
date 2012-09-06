@@ -198,6 +198,7 @@ uint8 HalGpioSrdyInit(halGpioCfg_t *gpioCfg)
 			strlen(gpioCfg->gpio.direction));
 	debug_printf("srdyGpioCfg.gpio.direction = '%s'\n", srdyGpioCfg.gpio.direction);
 	srdyGpioCfg.gpio.active_high_low = gpioCfg->gpio.active_high_low;
+#ifdef SRDY_LEVEL_SHIFTER
 	memcpy(srdyGpioCfg.levelshifter.value,
 			gpioCfg->levelshifter.value,
 			strlen(gpioCfg->levelshifter.value));
@@ -247,7 +248,7 @@ uint8 HalGpioSrdyInit(halGpioCfg_t *gpioCfg)
 	}
 	//close the DIR file
 	close(gpioSrdyFd);
-
+#endif
 	//TODO: Lock the shift register GPIO.
 
 	//open the SRDY GPIO DIR file
@@ -262,7 +263,7 @@ uint8 HalGpioSrdyInit(halGpioCfg_t *gpioCfg)
 	//Set SRDY GPIO as input
 	if(ERROR == write(gpioSrdyFd, "in", 2))
 	{
-		perror(srdyGpioCfg.levelshifter.direction);
+		perror(srdyGpioCfg.gpio.direction);
 		debug_printf("\ncan't write in %s \n",srdyGpioCfg.gpio.direction);
 		return(-1);
 	}
@@ -301,6 +302,7 @@ uint8 HalGpioMrdyInit(halGpioCfg_t *gpioCfg)
 			strlen(gpioCfg->gpio.direction));
 	debug_printf("mrdyGpioCfg.gpio.direction = '%s'\n", mrdyGpioCfg.gpio.direction);
 	mrdyGpioCfg.gpio.active_high_low = gpioCfg->gpio.active_high_low;
+#ifdef MRDY_LEVEL_SHIFTER
 	memcpy(mrdyGpioCfg.levelshifter.value,
 			gpioCfg->levelshifter.value,
 			strlen(gpioCfg->levelshifter.value));
@@ -349,7 +351,7 @@ uint8 HalGpioMrdyInit(halGpioCfg_t *gpioCfg)
 	}
 	//close the DIR file
 	close(gpioMrdyFd);
-
+#endif
 	//open the MRDY GPIO DIR file
 	gpioMrdyFd = open(mrdyGpioCfg.gpio.direction, O_RDWR);
 	if(gpioMrdyFd == 0)
@@ -411,6 +413,7 @@ uint8 HalGpioResetInit(halGpioCfg_t *gpioCfg)
 			strlen(gpioCfg->gpio.direction));
 	debug_printf("resetGpioCfg.gpio.direction = '%s'\n", resetGpioCfg.gpio.direction);
 	resetGpioCfg.gpio.active_high_low = gpioCfg->gpio.active_high_low;
+#ifdef RESET_LEVEL_SHIFTER
 	memcpy(resetGpioCfg.levelshifter.value,
 			gpioCfg->levelshifter.value,
 			strlen(gpioCfg->levelshifter.value));
@@ -459,7 +462,7 @@ uint8 HalGpioResetInit(halGpioCfg_t *gpioCfg)
 	}
 	//close the DIR file
 	close(gpioResetFd);
-
+#endif
 	//open the MRDY GPIO DIR file
 	gpioResetFd = open(resetGpioCfg.gpio.direction, O_RDWR);
 	if(gpioResetFd == 0)
