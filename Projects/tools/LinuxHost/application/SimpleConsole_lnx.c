@@ -106,13 +106,10 @@ int main(int argc, char **argv)
 	// Accept CERC commands until 'q' is pressed
 	while (1)
 	{
-		if (!paired)
-		{
-			// Allow pairing
-			printf("Calling RTI_AllowPairReq\n");
-			RTI_AllowPairReq();
-		}
-		sleep(30);
+		// Allow pairing
+		printf("Calling RTI_AllowPairReq\n");
+		RTI_AllowPairReq();
+		sleep(2);
 	}
 
 	RTIS_Close();
