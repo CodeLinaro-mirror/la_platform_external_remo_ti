@@ -771,7 +771,7 @@ static void *npi_poll_entry(void *ptr)
 
       gettimeofday(&curtime, NULL);
       expirytime.tv_sec = curtime.tv_sec;
-      expirytime.tv_nsec = (curtime.tv_usec * 1000) + 1000000; //Wait 1000us for next polling
+      expirytime.tv_nsec = (curtime.tv_usec * 1000) + 200000000; //Wait 200ms for next polling
 
       if(expirytime.tv_nsec >= 1000000000)
       {
