@@ -47,6 +47,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <string.h>
+#include <math.h>
 
 /* NPI includes */
 #include "npi_lnx.h"
@@ -80,6 +81,8 @@
 #else
 #define debug_printf(fmt, ...)
 #endif
+
+#define SOC_VER_PATH "/sys/devices/system/soc/soc0/version"
 /**************************************************************************************************
  *                                        Externals
  **************************************************************************************************/
@@ -326,10 +329,23 @@ int RTIS_Init(const char *devpath)
 	char* devPath;
 	uint8 gpioIdx = 0;
 	halGpioCfg_t** gpioCfg;
+	char soc_buffer[8];
+	FILE *deviceFd;
 
 //	halGpioCfg_t gpioCfgArr[3];
 //	gpioCfg = (halGpioCfg_t** )&gpioCfgArr;
 
+	deviceFd = fopen(SOC_VER_PATH,"rb");
+	if (deviceFd == NULL)
+	{
+		printf("Could not open file '%s'\n", SOC_VER_PATH);
+		return res;
+	}
+
+	fgets(soc_buffer,4, deviceFd);
+	soc_buffer[4] = 0x00;
+	fclose(deviceFd);
+	printf("Target Soc Version is %s\n", soc_buffer);
 
 	// Allocate memory for string buffer and configuration buffer
 	strBuf = (char*)malloc(128);
@@ -372,7 +388,11 @@ int RTIS_Init(const char *devpath)
 
 	// Get path to the device
 	strBuf = pStrBufRoot;
-	strBuf = SerialConfigParser(serialCfgFd, "DEVICE", "devPath", strBuf);
+	if (strcmp(soc_buffer, "2.0") == 0)
+		strBuf = SerialConfigParser(serialCfgFd, "DEVICE", "devPath_v2.0", strBuf);
+	else if(strcmp(soc_buffer, "1.1") == 0)
+		strBuf = SerialConfigParser(serialCfgFd, "DEVICE", "devPath_v1.1", strBuf);
+
 	// Copy from buffer to variable
 	memcpy(devPath, strBuf, strlen(strBuf));
 //	debug_
