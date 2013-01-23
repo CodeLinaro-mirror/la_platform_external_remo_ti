@@ -58,6 +58,8 @@ uint8 ch;
 const char *inputDev = "/dev/user-rc-input-dev0";
 static int inputDevFd = 0;
 static int paired = 0;
+uint8 activePairEntrySize = 0;
+int8 pairRetriesCnt = 3;
 
 static void ConfigParam( void );
 void appClearPairingTable( void );
@@ -103,13 +105,16 @@ int main(int argc, char **argv)
 	RTI_InitReq();
 	printf("- ...Waiting for RTI_InitCnf...\n");
 
+	RTI_ReadItemEx(RTI_PROFILE_RTI, RTI_SA_ITEM_PT_NUMBER_OF_ACTIVE_ENTRIES, 1, (uint8*)&activePairEntrySize);
+	printf("Number of Active Entries in Pairing Table %d\n", activePairEntrySize);
+
 	// Accept CERC commands until 'q' is pressed
 	while (1)
 	{
 		// Allow pairing
-		printf("Calling RTI_AllowPairReq\n");
-		RTI_AllowPairReq();
-		sleep(2);
+		//printf("Calling RTI_AllowPairReq\n");
+		//RTI_AllowPairReq();
+		sleep(30);
 	}
 
 	RTIS_Close();
@@ -191,6 +196,11 @@ void RTI_InitCnf(rStatus_t status)
 		printf("\n- SUCCESS: RTI_InitCnf called with status %u\n", (unsigned) status);
 		//printf("\nPress key 'p' then <enter> to allow pairing\n");
 		//printf("Press key 'c' then <enter> to clear pairing table\n");
+		if (!paired) {
+			printf("Calling RTI_AllowPairReq retries left %d\n", pairRetriesCnt);
+			RTI_AllowPairReq();
+			pairRetriesCnt--;
+		}
 	}
 	else
 	{
@@ -242,6 +252,10 @@ void RTI_AllowPairCnf( rStatus_t status, uint8 dstIndex, uint8 devType )
 	if (0 == status) {
 		paired = 1;
 		printf("Paired!! Waiting for data from RC\n");
+	} else if (pairRetriesCnt >= 0)  {
+		printf("Calling RTI_AllowPairReq retries left %d\n", pairRetriesCnt);
+		RTI_AllowPairReq();
+		pairRetriesCnt--;
 	}
 
 }
@@ -338,8 +352,13 @@ void RTI_ReceiveDataInd( uint8 srcIndex, uint8 profileId, uint16 vendorId, uint8
 		printf("ZRC profile data is received\n");
 		write(inputDevFd, pData, len);
 	}
-	if (pData[i-1] == 107)
+	if (pData[i-1] == 107) {
 		appClearPairingTable();
+		pairRetriesCnt = 4;
+		printf("Calling RTI_AllowPairReq retries left %d\n", pairRetriesCnt);
+		RTI_AllowPairReq();
+		pairRetriesCnt--;
+	}
 }
 
 /**************************************************************************************************
